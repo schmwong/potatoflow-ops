@@ -1,0 +1,11 @@
+[Unit]
+Description=PotatoFlow idle-reclamation guard: hourly CPU burst (10 minutes of each hour)
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=1h
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

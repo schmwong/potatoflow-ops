@@ -1,0 +1,21 @@
+[Unit]
+Description=PotatoFlow idle-reclamation guard: hold a share of RAM
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/env node /opt/potatoflow/ops/guard.mjs memory
+Environment=GUARD_MEMORY_PERCENT=30
+Environment=GUARD_MEMORY_RESERVE_MIB=1024
+Restart=always
+RestartSec=30
+# The kernel kills this service before the backend if memory ever runs short.
+OOMScoreAdjust=900
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

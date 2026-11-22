@@ -1,0 +1,7 @@
+[Unit]
+Description=PotatoFlow health check
+
+[Service]
+Type=oneshot
+ExecStart=/opt/potatoflow/ops/health-check.sh
+# Needs root only to restart the backend unit.

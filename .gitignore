@@ -1,0 +1,39 @@
+# This repository is PUBLIC. Nothing from the private app repo, no secrets, no state, no logs.
+node_modules/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.tfstate
+*.tfstate.*
+.terraform/
+*.retry
+
+# Build output and anything that could carry application code or data
+build/
+dist/
+*.map
+*.wasm
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite3-wal
+*.sqlite3-shm
+*.tar
+*.tar.gz
+*.tar.br
+*.tgz
+*.zip
+
+# Local run logs: public repo, never committed (see AGENTS.md)
+logs/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
