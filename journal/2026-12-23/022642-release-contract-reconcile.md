@@ -47,3 +47,30 @@ Public repository: the contract holds placeholders only (no domain, address or s
 
 1. Review the pull request from `docs/reconcile-release-contract`.
 2. When the application's first release exists, compare it with `docs/release-contract.md`.
+
+## Update: full Part 2 text applied
+
+The maintainer supplied the full Part 2 text, which **replaces the earlier summary-based wording** above, including
+the header values that were marked as proposals.
+
+| Area of `docs/release-contract.md` | Change |
+|------------------------------------|--------|
+| Server asset | No third-party packages or compiled add-on; nothing installed or built on the target |
+| Proxy rules | Exact cache and type rules, `.br` with `Vary: Accept-Encoding`, `/api/` pass-through |
+| Isolation and CSP | COOP/COEP proposal removed: not required. No Content-Security-Policy in the contract yet |
+| Host names | One stable HTTPS name per environment; `staging.<domain>`; passkey and origin notes |
+| Stop, weekly job, migration window, health | Replaced or added as given; promotion takes the job's lock; `503` body and `Retry-After: 5` on `/api/` only |
+| Open items | Drain, weekly-job lease, cross-origin address and security headers added |
+
+Reconciled beyond the given text: the server migrates when it starts, so the separate "migration command" was removed
+from the migrations row, the promote flow and the open items.
+
+The health check open item is now stated more strongly: the port refuses connections during a migration, so a
+restart could interrupt it. `uptime/health-check.sh` was not changed.
+
+| Command | Log file | Result |
+|---------|----------|--------|
+| `sh scripts/check-public.sh` | `logs/2026-12-23-public-check-run3.log` | pass, no findings |
+| `sh -n` on the leak scan, uptime scripts and git hooks | `logs/2026-12-23-sh-syntax-run2.log` | 6 passed, 0 failed |
+
+Next step: review the pull request. The comparison with Part 2 listed under Outstanding Items is done.
