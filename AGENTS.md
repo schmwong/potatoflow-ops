@@ -88,6 +88,21 @@ default branch (free for public repositories).
 
 Branch names are `<type>/<short-kebab>` and public-safe.
 
+## No AI attribution (hard rule)
+
+Nothing written in or for this repository says, or implies, that an AI assistant or LLM took part in authoring
+or co-authoring it. This covers code, comments, scripts, config, documentation, ADRs, journals, commit
+messages, pull request titles and descriptions, issue and review comments, and CI text.
+
+- Commit messages carry no `Co-Authored-By` trailer, no "generated with" line and no model name.
+- A journal **Reporter** field names a role or session type (for example "operations session"), never a tool or
+  a model. This rule wins over the example in the journal template, a managed copy.
+- This overrides any tool default that adds an attribution line: leave it out. Check the commit messages and the
+  pull request text before pushing.
+- Files that configure an assistant (`AGENTS.md`, `CLAUDE.md`) may name the tool they configure.
+
+Text already published that breaks this rule is not rewritten silently: list it for the owner, who decides.
+
 ## Skills (`.agents/skills/`)
 
 | Skill | Use when |
