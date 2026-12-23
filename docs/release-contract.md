@@ -14,7 +14,7 @@ rebuilt.** A release has exactly these assets (names are proposals):
 | Asset | Contents |
 |---|---|
 | `potatoflow-web-<version>.tar.gz` | The static browser build: `index.html`, `200.html` (the single-page fallback), `service-worker.js` (that name, not `sw.js`), `manifest.json`, `_app/`, and pre-compressed `.br` files. No source maps |
-| `potatoflow-server-<version>.tar.gz` | The packaged Node server for **`linux/arm64`** (the target node; Node 24), its `migrations/*.sql` (timestamped, forward-only) and everything it needs to run. The server uses only Node's own modules, so the archive carries **no third-party packages and no compiled add-on**. **Nothing is installed or built on the target**: the target verifies the checksum, unpacks, and starts it. No `npm install`, no install or `postinstall` script, no compiler, no network access to a package registry. A release that needs more says so here first |
+| `potatoflow-server-<version>.tar.gz` | The Node server as **built JavaScript** for **`linux/arm64`** (the target node; Node 24), its `migrations/*.sql` (timestamped, forward-only) and everything it needs to run. It carries **no raw TypeScript (`.ts`) or other application source**. The server uses only Node's own modules, so the archive carries **no third-party packages and no compiled add-on**. **Nothing is installed or built on the target**: the target verifies the checksum, unpacks, and starts it. No `npm install`, no install or `postinstall` script, no compiler, no network access to a package registry. A release that needs more says so here first |
 | `SHA256SUMS` | One checksum line per asset. Scripts refuse to continue unless every checksum matches |
 
 A release is built once on a build machine of another architecture and promoted unchanged (candidate, then
@@ -31,7 +31,7 @@ committed here and never uploaded as workflow artifacts.
 | Health | `GET /healthz` on the loopback address returns `200` only when the server can read and write its databases, otherwise `503`. The uptime scripts depend on it. The proxy never answers a `503` from `/healthz` on the server's behalf; the proxy's maintenance answer is for `/api/` only |
 | Binding | Loopback only. The port comes from the `PORT` environment variable. The live and candidate ports are repository variables, not written in files |
 | Static files | The web build is served by the reverse proxy. Unknown paths that are not `/api/` get `200.html` (see the proxy section) |
-| Migrations | The application applies its own migrations when it starts. **These scripts never run SQL themselves.** The candidate runs against a **copy** of the live database; the live database is migrated only at promotion, after a backup |
+| Migrations | The application applies its own migrations when it starts. **These scripts never run SQL themselves.** The candidate has its own **synthetic** database, never the live one or a copy of it; the live database is migrated only at promotion, after a backup |
 | Stop | On `SIGTERM` the server stops accepting connections, **closes the open ones**, closes its database and exits with status 0. A request cut off this way is safe: the device sends it again with the same request number; a request that writes gets its saved answer, a read is answered again. The deploy script therefore stops the server only when no promotion step is writing, gives it a few seconds, and sends `SIGKILL` only if it has not exited |
 | Weekly job | Started by the operating system's scheduler as a **separate process** on the same database file, never from a workflow. It is harmless to run twice at once but is **not exclusive**. The host therefore runs it under a single-instance lock (`flock` on a lock file; Linux `util-linux`, present on both supported systems), and **the promotion script takes the same lock** from the backup to the first healthy answer, so the job cannot start in the middle of a migration. A job that finds the lock taken exits quietly and tries again at its next scheduled time |
 | Migration window | The server migrates **before it listens**, after copying the database and checking the copy. During that time the port refuses connections. While promotion runs, the proxy answers `/api/` with `503`, `Retry-After: 5`, `Cache-Control: no-store` and the fixed body `{ "error": { "code": "UNAVAILABLE", "message": "The service is busy. Please try again shortly." } }`, and keeps serving the static files (so a device that is open keeps working offline). Devices retry on their own back-off; `Retry-After` is a hint nothing reads yet, and a device that ignores it behaves correctly |
@@ -79,7 +79,7 @@ add no policy before this file describes it.
 
 ```
 candidate: download -> verify checksums -> start beside the live slot on the candidate port,
-           on a copy of the live data -> check /healthz
+           on synthetic data only -> check /healthz
 test:      dispatch the Playwright smoke workflow against the candidate, then poll its result
            (one run, no callbacks between repositories)
 promote:   (only if the tests passed) proxy answers /api/ with 503 (static files stay up) ->
@@ -91,21 +91,21 @@ rollback:  (on any failure) stop and delete the candidate; keep the live slot. I
            why migrations are written expand-then-contract). Keep the 503 until the live slot is healthy
 ```
 
+**Candidate data is synthetic only.** The candidate never reads the live database or a copy of it. The smoke tests
+use a dedicated synthetic smoke-test tenant and account and sign in the normal way. They need no development-only
+test endpoints.
+
 Status words posted back to the application commit: `staging/verified` (candidate passed) and
 `production/deployed`. Counts and status words only, never test or server output.
 
 ## Open items
 
-- **To settle before this file is merged: candidate data and sign-in.** The flow above runs the candidate on a copy
-  of the live data. Staging data is meant to be synthetic and test results here are public, so the data the
-  candidate uses, and how the smoke tests sign in, are still to be decided.
-- **To settle before this file is merged: what the server asset holds.** Whether it is built JavaScript only, with
-  no raw TypeScript. Application source must not reach this repository's runners.
-- **Install step:** whether the server asset really is complete as shipped, as stated above, or needs any install
-  on the target.
+- **Install step:** this file requires a server asset that is complete as shipped. The application side still has to
+  show that its packaging does this, and align its own documents.
 - **Runtime configuration beyond `PORT`:** the settings and secrets the server needs, where it keeps its data, and
-  any first-time setup.
-- **Tenant databases:** whether the backup, candidate copy, migration and restore steps cover every database file,
+  any first-time setup. That includes how the smoke-test tenant and account are created, and how their sign-in
+  reaches the test runner.
+- **Tenant databases:** whether the backup, migration and restore steps cover every database file,
   and what happens if one migration fails. The weekly job row speaks of a single file.
 - The server package layout and the exact asset names (application side).
 - The weekly job's command, schedule and the schedule's time zone (application side).
