@@ -13,9 +13,13 @@ rebuilt.** A release has exactly these assets (names are proposals):
 
 | Asset | Contents |
 |---|---|
-| `potatoflow-web-<version>.tar.gz` | The static browser build: `index.html`, `200.html` (the single-page fallback), `_app/`, `manifest.json`, and pre-compressed `.br` files. No source maps |
-| `potatoflow-server-<version>.tar.gz` | The packaged Node server and its production dependencies, plus `migrations/*.sql` (timestamped, forward-only) |
+| `potatoflow-web-<version>.tar.gz` | The static browser build: `index.html`, `200.html` (the single-page fallback), `service-worker.js` (that name, not `sw.js`), `manifest.json`, `_app/`, and pre-compressed `.br` files. No source maps |
+| `potatoflow-server-<version>.tar.gz` | The packaged Node server for **`linux/arm64`** (the target node; Node 24), its `migrations/*.sql` (timestamped, forward-only) and everything it needs to run. The server uses only Node's own modules, so the archive carries **no third-party packages and no compiled add-on**. **Nothing is installed or built on the target**: the target verifies the checksum, unpacks, and starts it. No `npm install`, no install or `postinstall` script, no compiler, no network access to a package registry. A release that needs more says so here first |
 | `SHA256SUMS` | One checksum line per asset. Scripts refuse to continue unless every checksum matches |
+
+A release is built once on a build machine of another architecture and promoted unchanged (candidate, then
+production). The target never rebuilds it. Scripts refuse a release whose `SHA256SUMS` does not match, before
+unpacking anything.
 
 Releases are fetched from the private repository at run time with a read-only token. They are never
 committed here and never uploaded as workflow artifacts.
@@ -24,11 +28,52 @@ committed here and never uploaded as workflow artifacts.
 
 | Item | Contract |
 |---|---|
-| Health | `GET /healthz` on the loopback address returns `200` only when the server can read and write its databases, otherwise `503`. The uptime scripts depend on it |
+| Health | `GET /healthz` on the loopback address returns `200` only when the server can read and write its databases, otherwise `503`. The uptime scripts depend on it. The proxy never answers a `503` from `/healthz` on the server's behalf; the proxy's maintenance answer is for `/api/` only |
 | Binding | Loopback only. The port comes from the `PORT` environment variable. The live and candidate ports are repository variables, not written in files |
-| Static files | The web build is served by the reverse proxy. Unknown paths map to `200.html` |
-| Migrations | The application applies its own migrations (a command the application will provide). **These scripts never run SQL themselves.** The candidate runs against a **copy** of the live database; the live database is migrated only at promotion, after a backup |
-| Stop | Responds to `SIGTERM` by finishing in-flight requests, then exiting |
+| Static files | The web build is served by the reverse proxy. Unknown paths that are not `/api/` get `200.html` (see the proxy section) |
+| Migrations | The application applies its own migrations when it starts. **These scripts never run SQL themselves.** The candidate runs against a **copy** of the live database; the live database is migrated only at promotion, after a backup |
+| Stop | On `SIGTERM` the server stops accepting connections, **closes the open ones**, closes its database and exits with status 0. A request cut off this way is safe: the device sends it again with the same request number; a request that writes gets its saved answer, a read is answered again. The deploy script therefore stops the server only when no promotion step is writing, gives it a few seconds, and sends `SIGKILL` only if it has not exited |
+| Weekly job | Started by the operating system's scheduler as a **separate process** on the same database file, never from a workflow. It is harmless to run twice at once but is **not exclusive**. The host therefore runs it under a single-instance lock (`flock` on a lock file; Linux `util-linux`, present on both supported systems), and **the promotion script takes the same lock** from the backup to the first healthy answer, so the job cannot start in the middle of a migration. A job that finds the lock taken exits quietly and tries again at its next scheduled time |
+| Migration window | The server migrates **before it listens**, after copying the database and checking the copy. During that time the port refuses connections. While promotion runs, the proxy answers `/api/` with `503`, `Retry-After: 5`, `Cache-Control: no-store` and the fixed body `{ "error": { "code": "UNAVAILABLE", "message": "The service is busy. Please try again shortly." } }`, and keeps serving the static files (so a device that is open keeps working offline). Devices retry on their own back-off; `Retry-After` is a hint nothing reads yet, and a device that ignores it behaves correctly |
+
+## What the reverse proxy must do for the browser app
+
+The web build is static files served by the reverse proxy. The app is a progressive web app: a wrong header does
+not break a page, it makes a release take a day to reach a device. The proxy serves everything over HTTPS only (a
+service worker and sign-in keys need it).
+
+| Path | Header | Why |
+|---|---|---|
+| `service-worker.js` (at the site root) | `Cache-Control: no-cache` | The browser must ask for it on every visit, or a release is not noticed for up to a day. Never a long cache time. Scope stays the site root; do not widen it |
+| `manifest.json` | `Cache-Control: no-cache` | Same reason |
+| `200.html` and `index.html` | `Cache-Control: no-cache` | They name the hashed files of this release |
+| Files under `_app/immutable/` (hashed names) | `Cache-Control: public, max-age=31536000, immutable` | A file's name changes with its contents, so it can be kept for ever. *To be checked against the first real release.* |
+| Any file ending in `.wasm` | `Content-Type: application/wasm` | The browser compiles it while it downloads only when the type is exactly this |
+| A pre-compressed `.br` file | Serve it with `Content-Encoding: br` and the **type of the original file** (for a `.wasm.br`, `application/wasm`), plus `Vary: Accept-Encoding` | A wrong type on the compressed file looks like a broken app |
+| Unknown paths that are not `/api/` | Serve `200.html` with status `200` | Single-page fallback |
+| `/api/` | Pass to the server unchanged. **Do not cache. Do not rewrite its headers.** The server already sends `Cache-Control: no-store` and its own security headers | A cached or edited API answer corrupts sync |
+
+**Cross-origin isolation headers are not required and should not be added.** The application needs neither
+`Cross-Origin-Opener-Policy` nor `Cross-Origin-Embedder-Policy`. If the proxy adds them anyway, the application keeps
+working while everything it loads comes from its own origin, which is true today. A release that loads anything from
+another origin will say so here first.
+
+**No Content-Security-Policy is part of this contract yet.** The application's core module needs
+`'wasm-unsafe-eval'` in `script-src`; a policy without it stops the app. A security-headers decision is scheduled;
+add no policy before this file describes it.
+
+## Host names
+
+- Each environment has **one stable DNS name that serves HTTPS**; **staging is `staging.<domain>`**, never a raw IP
+  address. The production name is chosen separately.
+- The browser ties a device's local data, the service worker and sign-in keys to the **origin** (the name). Moving an
+  environment to another name makes every signed-in device lose its local data and sign in again. A name is therefore
+  chosen before the first tenant signs in and is not changed afterwards.
+- Sign-in with passkeys needs a domain name as its identifier; browsers refuse an IP address. The application is built
+  once and holds no environment-specific value, so the page's own host name is the only per-environment identity.
+- Names are repository variables. They are never written in files, logs, journals or workflow output.
+- The candidate slot is reached on its own port behind the same proxy; the smoke tests of the candidate are a
+  different origin from the live one and must not be expected to share a device's data or sign-in.
 
 ## What this repository does with a release
 
@@ -37,10 +82,13 @@ candidate: download -> verify checksums -> start beside the live slot on the can
            on a copy of the live data -> check /healthz
 test:      dispatch the Playwright smoke workflow against the candidate, then poll its result
            (one run, no callbacks between repositories)
-promote:   (only if the tests passed) back up, migrate live data, switch the proxy, check /healthz
+promote:   (only if the tests passed) proxy answers /api/ with 503 (static files stay up) ->
+           stop the live server -> take the weekly-job lock -> back up -> start the new release
+           (it migrates, then listens) -> check /healthz -> release the lock -> switch the proxy,
+           end the 503
 rollback:  (on any failure) stop and delete the candidate; keep the live slot. If promotion had
            already migrated the live data, restore the backup (writes since the backup are lost, which is
-           why migrations are written expand-then-contract)
+           why migrations are written expand-then-contract). Keep the 503 until the live slot is healthy
 ```
 
 Status words posted back to the application commit: `staging/verified` (candidate passed) and
@@ -48,11 +96,37 @@ Status words posted back to the application commit: `staging/verified` (candidat
 
 ## Open items
 
-- The server package format, the migration command and the exact asset names (application side).
+- **To settle before this file is merged: candidate data and sign-in.** The flow above runs the candidate on a copy
+  of the live data. Staging data is meant to be synthetic and test results here are public, so the data the
+  candidate uses, and how the smoke tests sign in, are still to be decided.
+- **To settle before this file is merged: what the server asset holds.** Whether it is built JavaScript only, with
+  no raw TypeScript. Application source must not reach this repository's runners.
+- **Install step:** whether the server asset really is complete as shipped, as stated above, or needs any install
+  on the target.
+- **Runtime configuration beyond `PORT`:** the settings and secrets the server needs, where it keeps its data, and
+  any first-time setup.
+- **Tenant databases:** whether the backup, candidate copy, migration and restore steps cover every database file,
+  and what happens if one migration fails. The weekly job row speaks of a single file.
+- The server package layout and the exact asset names (application side).
+- The weekly job's command, schedule and the schedule's time zone (application side).
+- **What is already built:** in particular whether the server copies and checks the database before migrating, as
+  stated above, or this is only planned.
+- **Uptime health check against the migration window.** It restarts the backend after three failed runs, one a minute,
+  and does not take the lock. The port refuses connections while the server is stopped or migrating, so in a window
+  longer than about three minutes it could start the server during the backup or restart it in the middle of a
+  migration. The deploy scripts must pause it, or make it respect the window.
+- **A graceful drain** (stop accepting, let requests finish up to a limit, then close) is an application change, not
+  built. Until it is, the cut-off behaviour above is the contract.
+- **An application-side lease** for the weekly job (a row the job must hold) would replace the host lock. Not built,
+  not promised.
+- **A cross-origin server address** (the app can hold an ordered list of server addresses) would need CORS and
+  cross-origin policy rules on the proxy and would change the isolation advice above. Not built.
+- **A security-headers decision** (a Content-Security-Policy and frame rules for the web files) is scheduled in the
+  application repository.
 - How the public test runner presents a client certificate to the staging host (mutual TLS) and which
   secrets that needs.
 - Whether `workflow_dispatch` polling needs more than one token; expected: one token with Actions write on the
   Playwright repository, one with Contents read on the application repository, one with Commit statuses write
   on the application repository.
-- Nothing in this file creates cloud resources. OpenTofu, OIDC and Ansible are deferred (see `AGENTS.md`, "Hard
-  stops").
+- Nothing in this file creates cloud resources or changes a live server by itself; promotion stays behind the
+  existing hard stops. OpenTofu, OIDC and Ansible are deferred (see `AGENTS.md`, "Hard stops").
