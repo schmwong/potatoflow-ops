@@ -116,3 +116,24 @@ are the safety net.
 
 Next step: the owner marks the pull request ready for review and merges it.
 
+
+## Update: decision accepted, merge requested
+
+The owner accepted the ADR and asked for the pull request to be marked ready and merged.
+
+| File / area | Change |
+|-------------|--------|
+| `docs/adr/2026-12-23/110350-synthetic-candidate-data-and-built-releases.md` | Status set to Accepted |
+| `docs/release-contract.md` | Two open items marked for the deploy-script pull request: restore test, smoke-test account |
+
+| Command | Log file | Result |
+|---------|----------|--------|
+| `sh scripts/check-public.sh` | `logs/2026-12-23-public-check-run6.log` | pass, no findings |
+| `sh -n` on the leak scan, uptime scripts and git hooks | `logs/2026-12-23-sh-syntax-run5.log` | 6 passed, 0 failed |
+
+### Next steps for the deploy-script pull request
+
+1. Start from the open items in `docs/release-contract.md`.
+2. Try a restore of a backup before the first real tenant.
+3. Settle how the smoke-test account is created and how its sign-in secret reaches the test runner.
+4. Pause the health check, or make it respect the migration window.
