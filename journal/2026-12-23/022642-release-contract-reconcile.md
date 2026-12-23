@@ -93,3 +93,26 @@ are for a follow-up pass.
 |---------|----------|--------|
 | `sh scripts/check-public.sh` | `logs/2026-12-23-public-check-run4.log` | pass, no findings |
 | `sh -n` on the leak scan, uptime scripts and git hooks | `logs/2026-12-23-sh-syntax-run3.log` | 6 passed, 0 failed |
+
+## Update: candidate data and release format settled
+
+The owner settled both points that held the pull request.
+
+| File / area | Change | Why |
+|-------------|--------|-----|
+| `docs/release-contract.md` | Candidate runs on synthetic data only, with a dedicated smoke-test tenant and account and normal sign-in; "copy of live data" wording removed | Owner decision |
+| `docs/release-contract.md` | Server asset is built JavaScript, no raw `.ts`; still nothing installed or built on the target | Owner decision |
+| `docs/release-contract.md` | The two "to settle" open items removed; the remaining gaps stay open for the next app and deploy pass | Owner decision |
+
+ADR: `docs/adr/2026-12-23/110350-synthetic-candidate-data-and-built-releases.md`
+
+One effect to watch: a migration is no longer tried on a copy of live data before promotion, so backup and restore
+are the safety net.
+
+| Command | Log file | Result |
+|---------|----------|--------|
+| `sh scripts/check-public.sh` | `logs/2026-12-23-public-check-run5.log` | pass, no findings |
+| `sh -n` on the leak scan, uptime scripts and git hooks | `logs/2026-12-23-sh-syntax-run4.log` | 6 passed, 0 failed |
+
+Next step: the owner marks the pull request ready for review and merges it.
+
