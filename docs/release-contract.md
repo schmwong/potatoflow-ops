@@ -100,11 +100,14 @@ Status words posted back to the application commit: `staging/verified` (candidat
 
 ## Open items
 
+- **For the deploy-script pull request: restore test before launch.** Restoring a backup of the live data must be
+  tried before the first real tenant. Migrations get no trial run on live data, so restore is the safety net.
+- **For the deploy-script pull request: smoke-test account.** How the synthetic tenant and account are created on
+  the candidate, and how their sign-in secret is delivered to the test runner.
 - **Install step:** this file requires a server asset that is complete as shipped. The application side still has to
   show that its packaging does this, and align its own documents.
 - **Runtime configuration beyond `PORT`:** the settings and secrets the server needs, where it keeps its data, and
-  any first-time setup. That includes how the smoke-test tenant and account are created, and how their sign-in
-  reaches the test runner.
+  any first-time setup.
 - **Tenant databases:** whether the backup, migration and restore steps cover every database file,
   and what happens if one migration fails. The weekly job row speaks of a single file.
 - The server package layout and the exact asset names (application side).

@@ -1,6 +1,6 @@
 # Use synthetic data on the candidate and ship only built code in releases
 
-**Status**: Proposed
+**Status**: Accepted
 
 ## Context
 
