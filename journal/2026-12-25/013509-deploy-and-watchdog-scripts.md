@@ -56,3 +56,28 @@ repository: no ports, addresses, names or secrets are committed.
 2. On a Linux arm64 test machine, with the owner's confirmation: install, run a candidate, promote, then
    `sudo sh restore-drill.sh`.
 3. Write the reverse proxy configuration and the deploy workflows.
+
+## Update: design approved, arm64 test pass
+
+The owner approved the design choices (ports by role, a separate candidate user, the data folder requirement, the
+early lock, and a window that stays open after a failed first deployment or rollback). The ADR stays Proposed until
+reviewed. The pull request is not to be merged yet. The owner chose a GitHub arm64 runner for the test pass and
+approved that exception to the runner rule in `AGENTS.md`.
+
+| File / area | Change |
+|-------------|--------|
+| `deploy/tests/arm64-pass.sh`, `.github/workflows/arm64-test.yml` | Real pass with a stand-in server, run by pushing an `arm64-test-*` tag |
+| `deploy/` scripts and tests | Cleared info notes from the runner's older `shellcheck` |
+| Contract, `deploy/README.md`, ADR | Result recorded; what is still unproven listed |
+
+| Run | Result |
+|-----|--------|
+| `arm64-test-1` | failed at lint (info notes only); the pass did not run |
+| `arm64-test-2` | lint clean, simulation 77 passed, real pass 47 passed, 0 failed |
+
+Local log: `logs/2026-12-25-deploy-sim-run7.log`.
+
+Still unproven or open: install, promotion and restore drill on the real server and with the real application, and
+how a test runner completes the normal sign-in. The older notes about never having run on Linux are superseded by
+this update.
+
