@@ -1,8 +1,8 @@
 # deploy/: blue-green slots on the single server
 
 **Phase: MVP, foundation stage.** Scripts for `linux/arm64` with systemd and Node 24, written against
-`../docs/release-contract.md`. **They have never run on a real server**, and the application has no release yet.
-Running them on a server is a hard stop in `../AGENTS.md`: the owner confirms first.
+`../docs/release-contract.md`. **They have never run on the real server or with the real application**, which has no
+release yet. Running them on a server is a hard stop in `../AGENTS.md`: the owner confirms first.
 
 The target needs no compiler or build tool, and these scripts install no packages. Besides Node 24 they use
 util-linux `flock`, `curl`, GNU `tar` and coreutils; the installer stops if one is missing.
@@ -110,4 +110,21 @@ sh deploy/tests/simulate.sh
 ```
 
 It runs the real scripts against stand-ins for `systemctl`, `flock`, `curl` and others. It covers order, refusals
-and rollback. It does **not** cover systemd, real locking, file permissions, the units' sandboxing or a server.
+and rollback, but not systemd, real locking, file permissions or the units' sandboxing.
+
+Those are covered by `tests/arm64-pass.sh`, on a **disposable** Linux arm64 machine with a stand-in server. It changes
+the machine and refuses to run where an install already exists. To run it on a GitHub arm64 runner, push a tag:
+
+```sh
+git tag arm64-test-<n>
+git push origin arm64-test-<n>
+```
+
+Passed on 2026-12-25 on `ubuntu-24.04-arm`: 47 of 47.
+
+## Still unproven or open
+
+- Install, promotion and restore drill on the real server, including Oracle Linux (with SELinux) if that is used.
+- Anything with the real application: its start file, migrations, database files, weekly job and first-time setup.
+- How a public test runner completes the normal sign-in with a stored secret.
+- The reverse proxy, a reboot in the middle of things, the weekly timer actually firing, and the stale-window report.

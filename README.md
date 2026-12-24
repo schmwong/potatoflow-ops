@@ -5,8 +5,8 @@ PotatoFlow application to its server. **It contains no application source.** The
 builds, tests and publishes a release; this repository downloads it with a read-only token, checks it and
 installs it. Public repositories get free GitHub Actions minutes, which is why deployment runs here.
 
-**Phase: MVP, foundation stage.** One OCI Always Free node for UAT. The uptime and deploy scripts exist but have
-not run on a server; the deploy workflows do not exist yet (they need the application's first release).
+**Phase: MVP, foundation stage.** One OCI Always Free node for UAT. The uptime and deploy scripts exist and pass
+on a throwaway arm64 runner, but have not run on the real server; the deploy workflows do not exist yet (they need the application's first release).
 
 | Path | What |
 |---|---|

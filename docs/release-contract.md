@@ -101,11 +101,14 @@ Status words posted back to the application commit: `staging/verified` (candidat
 
 ## Open items
 
-- **Restore test before launch.** `deploy/restore-drill.sh` does it. It has still to be run on the server, and pass,
-  before the first real tenant. Migrations get no trial run on live data, so restore is the safety net.
+- **Unproven: install, promotion and restore drill on the real server with the real application.** They passed on a
+  throwaway Ubuntu arm64 runner with a stand-in server (2026-12-25). `deploy/restore-drill.sh` has still to pass on
+  the server before the first real tenant: migrations get no trial run on live data, so restore is the safety net.
+- **Open: test runner sign-in.** How a public test runner completes the application's normal sign-in with a stored
+  secret.
 - **Smoke-test account.** The operations side is described in `deploy/README.md` (a saved synthetic seed; the
   sign-in secret held by the repository that runs the tests). Open on the application side: how the tenant and
-  account are created, and how a test runner completes the normal sign-in with a stored secret.
+  account are created.
 - **Install step:** this file requires a server asset that is complete as shipped. The application side still has to
   show that its packaging does this, and align its own documents.
 - **Runtime configuration:** the application has to name the server's start file, the data folder variable, its
