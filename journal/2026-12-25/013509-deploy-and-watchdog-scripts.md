@@ -76,6 +76,7 @@ approved that exception to the runner rule in `AGENTS.md`.
 | `arm64-test-2` | lint clean, simulation 77 passed, real pass 47 passed, 0 failed |
 
 Local log: `logs/2026-12-25-deploy-sim-run7.log`.
+The tags `arm64-test-1` and `arm64-test-2` were deleted from GitHub after the results were recorded.
 
 Still unproven or open: install, promotion and restore drill on the real server and with the real application, and
 how a test runner completes the normal sign-in. The older notes about never having run on Linux are superseded by
