@@ -5,12 +5,13 @@ PotatoFlow application to its server. **It contains no application source.** The
 builds, tests and publishes a release; this repository downloads it with a read-only token, checks it and
 installs it. Public repositories get free GitHub Actions minutes, which is why deployment runs here.
 
-**Phase: MVP, foundation stage.** One OCI Always Free node for UAT. The uptime scripts exist; the deploy
-workflows do not yet (they need the application's first release).
+**Phase: MVP, foundation stage.** One OCI Always Free node for UAT. The uptime and deploy scripts exist but have
+not run on a server; the deploy workflows do not exist yet (they need the application's first release).
 
 | Path | What |
 |---|---|
 | `uptime/` | Scripts that keep the single Always Free node from being reclaimed, and a health check. See `uptime/README.md` |
+| `deploy/` | Blue-green slots: candidate, promotion, rollback, backup and restore drill. See `deploy/README.md` |
 | `docs/release-contract.md` | What a release looks like and what the server promises (Draft) |
 | `scripts/check-public.sh` | Leak scan, a managed copy from the workspace maintainer. Run it before committing |
 | `AGENTS.md` | Rules for people and agents working here: this repo is public |
@@ -41,5 +42,7 @@ install onto a Linux server with systemd; they are not meant to run on Windows o
 
 ```bash
 sh scripts/check-public.sh      # must print OK
-sh -n uptime/health-check.sh uptime/install-uptime.sh
+sh -n uptime/health-check.sh uptime/install-uptime.sh deploy/*.sh deploy/tests/*.sh
+shellcheck -x deploy/*.sh deploy/tests/*.sh uptime/*.sh
+sh deploy/tests/simulate.sh
 ```

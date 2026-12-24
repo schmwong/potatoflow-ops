@@ -19,7 +19,7 @@ rebuilt.** A release has exactly these assets (names are proposals):
 
 A release is built once on a build machine of another architecture and promoted unchanged (candidate, then
 production). The target never rebuilds it. Scripts refuse a release whose `SHA256SUMS` does not match, before
-unpacking anything.
+unpacking anything. Each archive's files are at its top level, with no wrapping folder.
 
 Releases are fetched from the private repository at run time with a read-only token. They are never
 committed here and never uploaded as workflow artifacts.
@@ -29,11 +29,12 @@ committed here and never uploaded as workflow artifacts.
 | Item | Contract |
 |---|---|
 | Health | `GET /healthz` on the loopback address returns `200` only when the server can read and write its databases, otherwise `503`. The uptime scripts depend on it. The proxy never answers a `503` from `/healthz` on the server's behalf; the proxy's maintenance answer is for `/api/` only |
+| Data folder | The server is told its data folder through an environment variable, and keeps **every** database file under it. Backup, restore and candidate isolation depend on this |
 | Binding | Loopback only. The port comes from the `PORT` environment variable. The live and candidate ports are repository variables, not written in files |
 | Static files | The web build is served by the reverse proxy. Unknown paths that are not `/api/` get `200.html` (see the proxy section) |
 | Migrations | The application applies its own migrations when it starts. **These scripts never run SQL themselves.** The candidate has its own **synthetic** database, never the live one or a copy of it; the live database is migrated only at promotion, after a backup |
 | Stop | On `SIGTERM` the server stops accepting connections, **closes the open ones**, closes its database and exits with status 0. A request cut off this way is safe: the device sends it again with the same request number; a request that writes gets its saved answer, a read is answered again. The deploy script therefore stops the server only when no promotion step is writing, gives it a few seconds, and sends `SIGKILL` only if it has not exited |
-| Weekly job | Started by the operating system's scheduler as a **separate process** on the same database file, never from a workflow. It is harmless to run twice at once but is **not exclusive**. The host therefore runs it under a single-instance lock (`flock` on a lock file; Linux `util-linux`, present on both supported systems), and **the promotion script takes the same lock** from the backup to the first healthy answer, so the job cannot start in the middle of a migration. A job that finds the lock taken exits quietly and tries again at its next scheduled time |
+| Weekly job | Started by the operating system's scheduler as a **separate process** on the same database file, never from a workflow. It is harmless to run twice at once but is **not exclusive**. The host therefore runs it under a single-instance lock (`flock` on a lock file; Linux `util-linux`, present on both supported systems), and **the promotion script takes the same lock** from before it stops the live server until the new one is healthy, so the job cannot start in the middle of a migration. A job that finds the lock taken exits quietly and tries again at its next scheduled time. Its day and time are read as `Asia/Singapore` (UTC+8) |
 | Migration window | The server migrates **before it listens**, after copying the database and checking the copy. During that time the port refuses connections. While promotion runs, the proxy answers `/api/` with `503`, `Retry-After: 5`, `Cache-Control: no-store` and the fixed body `{ "error": { "code": "UNAVAILABLE", "message": "The service is busy. Please try again shortly." } }`, and keeps serving the static files (so a device that is open keeps working offline). Devices retry on their own back-off; `Retry-After` is a hint nothing reads yet, and a device that ignores it behaves correctly |
 
 ## What the reverse proxy must do for the browser app
@@ -82,10 +83,10 @@ candidate: download -> verify checksums -> start beside the live slot on the can
            on synthetic data only -> check /healthz
 test:      dispatch the Playwright smoke workflow against the candidate, then poll its result
            (one run, no callbacks between repositories)
-promote:   (only if the tests passed) proxy answers /api/ with 503 (static files stay up) ->
-           stop the live server -> take the weekly-job lock -> back up -> start the new release
-           (it migrates, then listens) -> check /healthz -> release the lock -> switch the proxy,
-           end the 503
+promote:   (only if the tests passed) take the weekly-job lock -> proxy answers /api/ with 503
+           (static files stay up) -> stop the live server -> back up -> start the new release on the
+           live port (it migrates, then listens) -> check /healthz -> switch the static files ->
+           end the 503 -> release the lock
 rollback:  (on any failure) stop and delete the candidate; keep the live slot. If promotion had
            already migrated the live data, restore the backup (writes since the backup are lost, which is
            why migrations are written expand-then-contract). Keep the 503 until the live slot is healthy
@@ -100,24 +101,25 @@ Status words posted back to the application commit: `staging/verified` (candidat
 
 ## Open items
 
-- **For the deploy-script pull request: restore test before launch.** Restoring a backup of the live data must be
-  tried before the first real tenant. Migrations get no trial run on live data, so restore is the safety net.
-- **For the deploy-script pull request: smoke-test account.** How the synthetic tenant and account are created on
-  the candidate, and how their sign-in secret is delivered to the test runner.
+- **Restore test before launch.** `deploy/restore-drill.sh` does it. It has still to be run on the server, and pass,
+  before the first real tenant. Migrations get no trial run on live data, so restore is the safety net.
+- **Smoke-test account.** The operations side is described in `deploy/README.md` (a saved synthetic seed; the
+  sign-in secret held by the repository that runs the tests). Open on the application side: how the tenant and
+  account are created, and how a test runner completes the normal sign-in with a stored secret.
 - **Install step:** this file requires a server asset that is complete as shipped. The application side still has to
   show that its packaging does this, and align its own documents.
-- **Runtime configuration beyond `PORT`:** the settings and secrets the server needs, where it keeps its data, and
-  any first-time setup.
-- **Tenant databases:** whether the backup, migration and restore steps cover every database file,
-  and what happens if one migration fails. The weekly job row speaks of a single file.
+- **Runtime configuration:** the application has to name the server's start file, the data folder variable, its
+  other settings and secrets, and any first-time setup.
+- **Tenant databases:** the backup copies the whole data folder. Open: what happens if one database fails to
+  migrate. The weekly job row speaks of a single file.
 - The server package layout and the exact asset names (application side).
-- The weekly job's command, schedule and the schedule's time zone (application side).
+- The weekly job's start file, day and time (application side).
 - **What is already built:** in particular whether the server copies and checks the database before migrating, as
   stated above, or this is only planned.
-- **Uptime health check against the migration window.** It restarts the backend after three failed runs, one a minute,
-  and does not take the lock. The port refuses connections while the server is stopped or migrating, so in a window
-  longer than about three minutes it could start the server during the backup or restart it in the middle of a
-  migration. The deploy scripts must pause it, or make it respect the window.
+- **Reverse proxy:** not written. It must serve the slots and honour the maintenance window as `deploy/README.md`
+  says.
+- **Deploy workflows:** not written. Until then the scripts are run by hand on the server.
+- **Off-machine backups:** backups stay on the server, so they do not survive losing it.
 - **A graceful drain** (stop accepting, let requests finish up to a limit, then close) is an application change, not
   built. Until it is, the cut-off behaviour above is the contract.
 - **An application-side lease** for the weekly job (a row the job must hold) would replace the host lock. Not built,
