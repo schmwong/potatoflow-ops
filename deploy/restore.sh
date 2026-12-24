@@ -9,7 +9,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=deploy/lib.sh
 . "$here/lib.sh"
 
-[ "$#" -eq 2 ] && [ "$2" = --replace-live-data ] || die "usage: restore.sh <backup-name> --replace-live-data"
+if [ "$#" -ne 2 ] || [ "$2" != --replace-live-data ]; then die "usage: restore.sh <backup-name> --replace-live-data"; fi
 backup=$1
 case "$backup" in '' | *[!A-Za-z0-9._-]* | .*) die "restore: backup name" ;; esac
 

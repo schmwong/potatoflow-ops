@@ -162,6 +162,7 @@ EOF
 check "deploy install" sh "$repo/deploy/install-deploy.sh"
 check "weekly timer is on" active potatoflow-weekly.timer
 # 03:00 on Monday in Singapore is 19:00 on Sunday in UTC.
+# shellcheck disable=SC2016 # the inner shell expands its own arguments
 check "timer time zone" sh -c 'TZ=UTC systemd-analyze calendar "Mon *-*-* 03:00:00 Asia/Singapore" | grep -q "19:00:00 UTC"'
 
 # Candidate and first promotion ---------------------------------------------------------------------------------
@@ -191,6 +192,7 @@ check "seed content is there" grep -q synthetic "$shared/candidate-data/smoke.bi
 
 check "failing release passes as candidate" run candidate.sh "$work/v1.0.0-rc.2"
 refuse "its promotion fails" run promote.sh v1.0.0-rc.2
+# shellcheck disable=SC2016 # the inner shell expands its own arguments
 check "reason is a rollback" sh -c 'printf "%s" "$1" | grep -q "rolled back"' sh "$said"
 check "data restored" test "$(data)" = original
 check "previous release answers" healthy 3000

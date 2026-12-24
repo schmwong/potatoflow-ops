@@ -10,7 +10,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=deploy/release.sh
 . "$here/release.sh"
 
-[ "$#" -eq 1 ] && [ -d "$1" ] || die "usage: candidate.sh <release-folder>"
+if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then die "usage: candidate.sh <release-folder>"; fi
 release=$(cd "$1" && pwd)
 
 require_root

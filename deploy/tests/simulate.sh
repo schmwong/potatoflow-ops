@@ -138,6 +138,7 @@ refuse() {
   said=$(cat "$sim/last")
 }
 # A refusal must be for the stated reason: looks at the output of the last refused command.
+# shellcheck disable=SC2016 # the inner shell expands its own arguments
 because() { check "reason: $1" sh -c 'printf "%s" "$2" | grep -q -- "$1"' sh "$1" "$said"; }
 run() {
   script=$1
@@ -254,7 +255,9 @@ check "delete with no candidate" run candidate-stop.sh --delete
 check "both slots still there" test -d "$sim/opt/green/server" -a -d "$sim/opt/blue/server"
 
 # Set-aside data is kept where only root can read
+# shellcheck disable=SC2016 # the inner shell expands its own arguments
 check "replaced data is set aside" sh -c 'ls "$1" | grep -q "^data-"' sh "$shared/replaced"
+# shellcheck disable=SC2016 # the inner shell expands its own arguments
 refuse "nothing set aside next to the live data" sh -c 'ls "$1" | grep -q "^data[.]"' sh "$shared"
 
 # Installer, against stand-ins: files laid out, live port for the health check, Singapore time for the job
@@ -289,6 +292,7 @@ health() { sh "$repo/uptime/health-check.sh"; }
 date +%s >"$shared/maintenance"
 : >"$sim/systemctl.log"
 check "health is paused in a window" health
+# shellcheck disable=SC2016 # the inner shell expands its own arguments
 check "health says paused" sh -c 'sh "$1" | grep -q paused' sh "$repo/uptime/health-check.sh"
 echo 1 >"$shared/maintenance"
 refuse "a stale window is a failure" health

@@ -24,8 +24,9 @@ require_no_maintenance
 
 previous=$(live_slot)
 slot=$(idle_slot)
-[ -f "$ROOT/$slot/HEALTHY" ] && [ "$(cat "$ROOT/$slot/VERSION" 2>/dev/null)" = "$version" ] ||
+if [ ! -f "$ROOT/$slot/HEALTHY" ] || [ "$(cat "$ROOT/$slot/VERSION" 2>/dev/null)" != "$version" ]; then
   die "promote: this version is not a healthy candidate"
+fi
 stop_unit "$CANDIDATE_UNIT" || die "promote: candidate did not stop"
 
 # A dropped connection must not abandon a migration half way.
