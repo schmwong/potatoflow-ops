@@ -1,0 +1,23 @@
+[Unit]
+Description=PotatoFlow weekly job
+ConditionPathExists=/etc/potatoflow/live.role.env
+# Never during a maintenance window.
+ConditionPathExists=!/opt/potatoflow/shared/maintenance
+
+[Service]
+Type=oneshot
+User=potatoflow
+Group=potatoflow
+Environment=NODE_ENV=production
+EnvironmentFile=-/etc/potatoflow/live.app.env
+EnvironmentFile=-/etc/potatoflow/live.role.env
+# The lock the promotion script also takes. If it is busy the job exits quietly and runs next time.
+ExecStart=/usr/bin/flock -n -E 0 /opt/potatoflow/shared/job.lock /usr/bin/env node /opt/potatoflow/${SLOT}/server/${WEEKLY_JOB_ENTRY}
+# A hung job must not hold the lock for ever.
+TimeoutStartSec=3600
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ReadWritePaths=/opt/potatoflow/shared/data /opt/potatoflow/shared/job.lock
+InaccessiblePaths=/etc/potatoflow /opt/potatoflow/shared/backups

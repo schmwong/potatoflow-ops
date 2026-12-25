@@ -1,0 +1,25 @@
+# Copied to /etc/potatoflow/deploy.conf (root only) by install-deploy.sh. Fill it in on the server.
+# Read by the shell: name=value, no spaces around "=". Real values are never committed to this repository.
+
+# Loopback ports, all different. The same values as the repository variables a deploy workflow uses.
+LIVE_PORT=
+CANDIDATE_PORT=
+DRILL_PORT=
+
+# The server's start file, relative to the top of the server archive (from the application).
+SERVER_ENTRY=
+
+# The name of the environment variable through which the server is told its data folder (from the application).
+DATA_DIR_VARIABLE=
+
+# The weekly job's start file and its day and time, read as Asia/Singapore (UTC+8). Both empty: no timer.
+# Example of the format only: WEEKLY_JOB_SCHEDULE="Mon *-*-* 03:00:00"
+WEEKLY_JOB_ENTRY=
+WEEKLY_JOB_SCHEDULE=
+
+# Seconds to wait for a started server to be healthy (it migrates first), and for the job lock.
+HEALTH_WAIT_SECONDS=300
+LOCK_WAIT_SECONDS=900
+
+# How many backups to keep on this machine.
+KEEP_BACKUPS=7

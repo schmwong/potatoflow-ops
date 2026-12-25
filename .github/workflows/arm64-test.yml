@@ -1,0 +1,40 @@
+# Real test pass of the deploy scripts on a throwaway Linux arm64 runner, with a stand-in server and made-up data.
+# It touches no live server and needs no secrets. Run it by pushing a tag:  git tag arm64-test-<n> && git push origin arm64-test-<n>
+# The arm64 runner label is an owner-approved exception to "ubuntu-latest only" in AGENTS.md.
+name: arm64 test pass
+
+on:
+  push:
+    tags: ['arm64-test-*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Put Node on the system path
+        run: sudo ln -sf "$(command -v node)" /usr/local/bin/node
+      - name: Lint
+        run: |
+          if command -v shellcheck >/dev/null; then
+            shellcheck -x deploy/*.sh deploy/tests/*.sh uptime/*.sh
+            echo "shellcheck clean"
+          else
+            echo "shellcheck not available on this runner"
+          fi
+      - name: Simulation
+        run: sh deploy/tests/simulate.sh
+      - name: Real systemd pass
+        run: sudo sh deploy/tests/arm64-pass.sh --disposable-machine
+      - name: Stop services
+        if: always()
+        run: sudo systemctl stop potatoflow-backend potatoflow-candidate potatoflow-drill potatoflow-guard-memory 2>/dev/null || true

@@ -75,7 +75,9 @@ Applies to every workflow in `.github/workflows/`:
 5. Trigger only with `workflow_dispatch` or `push` to tags on this repository. Never `pull_request_target`.
    Disable workflows for fork pull requests and require approval for outside contributors in repo settings.
 6. Pass inputs through `env:`; never interpolate them into `run:`.
-7. Standard `ubuntu-latest` runners only (larger runners are billed even in public repos).
+7. Standard `ubuntu-latest` runners only (larger runners are billed even in public repos). One exception,
+   approved by the owner on 2026-12-25: the arm64 test pass runs on the standard `ubuntu-24.04-arm` runner, which
+   is free for public repositories.
 8. Always add `if: always()` cleanup so a failed run does not leave a candidate slot running.
 9. Quiet flags (`--silent`) are not protection: the real protection is not having the source here.
 

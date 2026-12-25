@@ -1,0 +1,23 @@
+[Unit]
+Description=PotatoFlow restore drill server (scratch copy of a backup)
+After=network.target
+ConditionPathExists=/etc/potatoflow/drill.role.env
+
+[Service]
+Type=simple
+User=potatoflow
+Group=potatoflow
+Environment=NODE_ENV=production
+# The drill opens a copy of live data, so it uses the live settings.
+EnvironmentFile=-/etc/potatoflow/live.app.env
+EnvironmentFile=-/etc/potatoflow/drill.role.env
+ExecStart=/usr/bin/env node /opt/potatoflow/${SLOT}/server/${SERVER_ENTRY}
+Restart=no
+TimeoutStopSec=10
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ReadWritePaths=/opt/potatoflow/shared/drill-data
+# It cannot reach the live data or the backups themselves.
+InaccessiblePaths=/etc/potatoflow /opt/potatoflow/shared/data /opt/potatoflow/shared/backups

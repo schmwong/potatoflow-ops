@@ -1,0 +1,22 @@
+[Unit]
+Description=PotatoFlow candidate server (synthetic data only)
+After=network.target
+ConditionPathExists=/etc/potatoflow/candidate.role.env
+
+[Service]
+Type=simple
+User=potatoflow-candidate
+Group=potatoflow-candidate
+Environment=NODE_ENV=production
+EnvironmentFile=-/etc/potatoflow/candidate.app.env
+EnvironmentFile=-/etc/potatoflow/candidate.role.env
+ExecStart=/usr/bin/env node /opt/potatoflow/${SLOT}/server/${SERVER_ENTRY}
+Restart=no
+TimeoutStopSec=10
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ReadWritePaths=/opt/potatoflow/shared/candidate-data
+# Whatever its settings say, the candidate cannot reach live data or backups.
+InaccessiblePaths=/etc/potatoflow /opt/potatoflow/shared/data /opt/potatoflow/shared/backups

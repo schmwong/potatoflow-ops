@@ -1,0 +1,30 @@
+[Unit]
+Description=PotatoFlow live server
+After=network.target
+# Written by the first promotion; until then there is nothing to run.
+ConditionPathExists=/etc/potatoflow/live.role.env
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=potatoflow
+Group=potatoflow
+Environment=NODE_ENV=production
+# The owner's settings first, then what the deploy scripts write (slot, port, data folder), which wins.
+EnvironmentFile=-/etc/potatoflow/live.app.env
+EnvironmentFile=-/etc/potatoflow/live.role.env
+ExecStart=/usr/bin/env node /opt/potatoflow/${SLOT}/server/${SERVER_ENTRY}
+Restart=on-failure
+RestartSec=10
+# Contract: SIGTERM, a few seconds, then SIGKILL.
+TimeoutStopSec=10
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ReadWritePaths=/opt/potatoflow/shared/data
+InaccessiblePaths=/etc/potatoflow /opt/potatoflow/shared/backups
+
+[Install]
+WantedBy=multi-user.target
