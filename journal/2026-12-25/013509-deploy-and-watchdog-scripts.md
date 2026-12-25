@@ -82,3 +82,9 @@ Still unproven or open: install, promotion and restore drill on the real server 
 how a test runner completes the normal sign-in. The older notes about never having run on Linux are superseded by
 this update.
 
+
+## Update: decision accepted, merge approved
+
+The owner accepted the ADR and asked for the pull request to be squash-merged. At the owner's request, workflows from
+fork pull requests now need approval for all external contributors. This replaces the earlier notes that the ADR was
+Proposed and that the pull request was not to be merged. What is unproven or open stays as listed above.

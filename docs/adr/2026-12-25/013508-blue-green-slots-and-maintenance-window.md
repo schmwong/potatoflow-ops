@@ -1,6 +1,6 @@
 # Run releases in two slots behind role ports, with a maintenance window flag and a saved synthetic seed
 
-**Status**: Proposed
+**Status**: Accepted
 
 ## Context
 
