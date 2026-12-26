@@ -21,7 +21,9 @@ described there is implemented.
 
 - Releases stay on the application repository, with a copy in Cloudflare R2 as backup. No separate releases
   repository. The token that reads releases can therefore read repository contents, and its key is handled as such.
-- The backup is used only when the primary is unreachable or returns a server error, never after a failed check.
+- The backup is used only for a confirmed upstream outage (HTTP 5xx or a timeout). A local DNS error, a TLS or
+  certificate failure, 401, 403, 404 or a failed check stops the run. The owner narrowed this from "unreachable or
+  server error".
 - No ADR was written or changed, as the owner asked for ADRs to be left alone.
 
 ## Verification

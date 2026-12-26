@@ -34,8 +34,9 @@ repository's contents. The App's private key is therefore handled as **source ac
 ## Fetch and verify: fail closed
 
 1. Ask for one named version from the primary source.
-2. Use the backup **only when the primary cannot be reached or answers with a server error**. A refused sign-in, a
-   missing release or a failed check stops the run.
+2. Use the backup **only for a confirmed upstream outage**: GitHub answers with an HTTP 5xx status, or the request
+   to it times out. Nothing else counts. A local DNS error, a TLS or certificate failure, a refused sign-in (401 or
+   403), a missing release (404) or a failed check stops the run.
 3. Take all three files from the same source. Never mix them.
 4. Before anything is used, check that:
    - `SHA256SUMS` is there, with exactly one server archive and one web archive of the same version;
