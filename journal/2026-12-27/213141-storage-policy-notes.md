@@ -52,3 +52,9 @@ stop.
 
 The owner asked for the open question to stay as written, and will confirm with Backblaze Support if needed before
 creating the second account.
+
+## Update: two corrections
+
+Corrected the note's description of the policy rules around the quoted restriction (only some concern Computer Backup)
+and marked the free allowance in `infra/backups/buckets.json` as unverified. Checks are in
+`logs/2026-12-27-storage-policy-notes-run2.log`.

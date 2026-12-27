@@ -95,9 +95,9 @@ account.
 
 **Open question, to settle before creating either account.** The AUP's "Service Use Restrictions" puts use outside the
 intended design off limits, and its examples include long-term archival storage, full system imaging and "storage of
-data not associated with active user devices". The neighbouring rules are about Computer Backup, but this one is not
-limited to it. Read literally, it could cover CI test bundles and server database snapshots. Ask Backblaze in writing
-whether this use of B2 is allowed.
+data not associated with active user devices". Some neighbouring rules are about Computer Backup and others are general;
+this one is not limited to Computer Backup. Read literally, it could cover CI test bundles and server database
+snapshots. Ask Backblaze in writing whether this use of B2 is allowed.
 
 **Accounts**
 
