@@ -80,14 +80,65 @@ short, and put only cleaned reports in `audit/`.
 ## Cost guardrail
 
 - The account stays **strictly cardless**, so there is no card to charge. The intent is that use stays within the free
-  10 GB. It holds test evidence only, so test traffic cannot crowd out backups.
+  10 GB, a figure still to be [verified live](#policy--compliance-notes). It holds test evidence only, so test traffic
+  cannot crowd out backups.
 - Backblaze's documentation does not say what a cardless account does at the limit. **Test that uploads are refused**
   before relying on it, and set a storage data cap with alerts.
 - A refused upload must fail the job visibly. `audit/` files never expire yet, so they will fill the allowance in time.
 
+## Policy & Compliance Notes
+
+These cover both Backblaze B2 accounts planned here. They come from saved copies read on 2026-12-27: Terms of Service
+and Acceptable Use Policy (AUP), both effective 2026-04-16; Service Level Agreement (SLA), updated 2019-03-27; Payments
+and Refunds, updated 2020-02-12. This is a summary, not legal advice. Check the live pages again before creating an
+account.
+
+**Open question, to settle before creating either account.** The AUP's "Service Use Restrictions" puts use outside the
+intended design off limits, and its examples include long-term archival storage, full system imaging and "storage of
+data not associated with active user devices". The neighbouring rules are about Computer Backup, but this one is not
+limited to it. Read literally, it could cover CI test bundles and server database snapshots. Ask Backblaze in writing
+whether this use of B2 is allowed.
+
+**Accounts**
+
+- No clause limiting a person or organisation to one free account appears in the Terms of Service or the AUP. That is
+  not express permission.
+- The AUP forbids circumventing storage space limits, pricing or other restrictions. It does not mention second
+  accounts, but opening one to gain a second free allowance could be read that way. The two accounts here keep test
+  evidence apart from disaster recovery, and the plan also counts on an allowance for each.
+- Each account needs a valid email address, a password and multi-factor authentication (Terms Part B, sections 1 and 8).
+  With a third-party identity provider, that provider's sign-in rules apply instead. The SLA's definition of a user
+  account says each has a unique email address. Use a separate one for each, as planned.
+- Use is for your own users and organisation only (section 1). Keep personal and health information out of file names
+  (section 2).
+
+**Use and suspension**
+
+- Usage that Backblaze judges disproportionate, or well beyond typical patterns, can bring a demand to reduce it, then
+  throttling, suspension or termination (Terms Part B, section 1; AUP, "Service Integrity and Security").
+- Violations can suspend or end an account, sometimes without notice, and data may be deleted (Terms Part B, sections 5
+  and 14). Never let B2 hold the only copy of a backup.
+- B2 is billed by usage: fees accrue until the data is removed and the account is closed (section 12).
+
+**Service level and liability**
+
+- The SLA targets 99.9% monthly uptime. A miss earns a credit of 5% or 10% of that month's charge, claimed within
+  30 days. The credit is not a refund and cannot be moved to another account or service. An account that pays nothing
+  therefore gets nothing.
+- Liability is capped at what was paid in the previous 12 months (Terms Part B, section 19): nothing, on a free account.
+
+**Not settled by these documents**
+
+- None of the four mentions the free 10 GB, data caps, opening an account without a payment method, or what a cardless
+  account does at a limit. Treat the **cardless 10 GB cap as unverified**: check the live documentation and console,
+  then test that uploads are refused.
+
 ## Setting up (not yet)
 
-1. Create the account with its own email address and no payment method, in the chosen region.
+Settle the open question above first.
+
+1. Create the account with its own email address and no payment method, in the chosen region. Turn on multi-factor
+   authentication.
 2. Create the two buckets, private.
 3. Add the lifecycle rules above.
 4. Create the four keys and check their capabilities.
