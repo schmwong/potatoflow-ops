@@ -77,11 +77,10 @@ account refuses uploads at the limit, so test it.
 **Cloudflare R2 has no hard spending cap.** It relies on all three of these:
 
 1. A **$1 budget alert**. It only notifies; it does not pause or limit use.
-2. **Aggressive lifecycle expiry** of whatever is safe to lose by age: unfinished uploads, and anything under `tmp/`,
-   after 1 day. Never the seven backup names, which keep their fixed count instead. Prune old releases in the mirror by
-   count.
+2. **Lifecycle expiry of only two things**, after 1 day: unfinished multipart uploads and objects under `tmp/`. Never
+   backups: the seven backup names keep their fixed count instead. Prune old releases in the mirror by count.
 3. A **size guard before every upload**, in the script: refuse a file over 1 GB, or one that would take the backup
-   bucket past 7 GB or the release mirror past 2 GB.
+   bucket past 7 GB or the release mirror past 2 GB, counting the file it replaces as removed.
 
 These limits are starting values. The B2 writer cannot list, so its guard checks the file size only. A refused upload is
 reported loudly, or off-site backups stop without anyone noticing.

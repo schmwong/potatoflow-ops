@@ -25,7 +25,7 @@ Each storage domain has its **own account, registered with its own email address
 | Account | Holds | Payment method |
 |---|---|---|
 | Backblaze B2, test evidence | the `e2e` and `dast` buckets | none: strictly cardless |
-| Cloudflare R2 | application and database backups, release mirror | needed for the R2 subscription |
+| Cloudflare R2 | application and database backups, release mirror | a subscription checkout; expect to add a card |
 | Backblaze B2, disaster recovery | the optional copy of the newest backup | none: strictly cardless |
 
 ## Buckets
@@ -79,8 +79,8 @@ short, and put only cleaned reports in `audit/`.
 
 ## Cost guardrail
 
-- The account stays **strictly cardless**, so there is no card to charge and use is held to the free 10 GB. It holds
-  test evidence only, so test traffic cannot crowd out backups.
+- The account stays **strictly cardless**, so there is no card to charge. The intent is that use stays within the free
+  10 GB. It holds test evidence only, so test traffic cannot crowd out backups.
 - Backblaze's documentation does not say what a cardless account does at the limit. **Test that uploads are refused**
   before relying on it, and set a storage data cap with alerts.
 - A refused upload must fail the job visibly. `audit/` files never expire yet, so they will fill the allowance in time.
