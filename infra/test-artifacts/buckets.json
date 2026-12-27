@@ -9,27 +9,77 @@
       "id": "e2e",
       "nameSetting": "PF_B2_E2E_BUCKET",
       "visibility": "private",
-      "prefixes": ["raw/", "audit/"],
+      "prefixes": [
+        "raw/",
+        "audit/"
+      ],
       "lifecycleRules": [
-        { "fileNamePrefix": "raw/", "daysFromUploadingToHiding": 7, "daysFromHidingToDeleting": 1 }
+        {
+          "fileNamePrefix": "raw/",
+          "daysFromUploadingToHiding": 7,
+          "daysFromHidingToDeleting": 1
+        }
       ],
       "keys": [
-        { "role": "writer", "holder": "E2E job", "capabilities": ["writeFiles"], "expiryDays": 90 },
-        { "role": "reader", "holder": "people reading results", "capabilities": ["listFiles", "readFiles"], "expiryDays": 90 }
+        {
+          "role": "writer",
+          "holder": "E2E job",
+          "capabilities": [
+            "writeFiles"
+          ],
+          "expiryDays": 90
+        },
+        {
+          "role": "reader",
+          "holder": "people reading results",
+          "capabilities": [
+            "listFiles",
+            "readFiles"
+          ],
+          "expiryDays": 90
+        }
       ]
     },
     {
       "id": "dast",
       "nameSetting": "PF_B2_DAST_BUCKET",
       "visibility": "private",
-      "prefixes": ["raw/", "audit/"],
+      "prefixes": [
+        "raw/",
+        "audit/"
+      ],
       "lifecycleRules": [
-        { "fileNamePrefix": "raw/", "daysFromUploadingToHiding": 14, "daysFromHidingToDeleting": 1 }
+        {
+          "fileNamePrefix": "raw/",
+          "daysFromUploadingToHiding": 14,
+          "daysFromHidingToDeleting": 1
+        }
       ],
       "keys": [
-        { "role": "writer", "holder": "DAST job", "capabilities": ["writeFiles"], "expiryDays": 90 },
-        { "role": "reader", "holder": "people reading results", "capabilities": ["listFiles", "readFiles"], "expiryDays": 90 }
+        {
+          "role": "writer",
+          "holder": "DAST job",
+          "capabilities": [
+            "writeFiles"
+          ],
+          "expiryDays": 90
+        },
+        {
+          "role": "reader",
+          "holder": "people reading results",
+          "capabilities": [
+            "listFiles",
+            "readFiles"
+          ],
+          "expiryDays": 90
+        }
       ]
     }
-  ]
+  ],
+  "account": {
+    "name": "test evidence",
+    "ownEmail": true,
+    "paymentMethod": "none"
+  },
+  "crossBackup": "none"
 }

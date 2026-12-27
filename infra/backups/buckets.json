@@ -10,8 +10,27 @@
       "keep": 7,
       "expireByAge": false,
       "keys": [
-        { "role": "writer", "holder": "server", "permission": "Object Read & Write", "limitedTo": "this bucket" }
-      ]
+        {
+          "role": "writer",
+          "holder": "server",
+          "permission": "Object Read & Write",
+          "limitedTo": "this bucket"
+        }
+      ],
+      "account": "r2",
+      "lifecycleRules": [
+        {
+          "abortIncompleteUploadsAfterDays": 1
+        },
+        {
+          "prefix": "tmp/",
+          "expireAfterDays": 1
+        }
+      ],
+      "uploadGuard": {
+        "maxFileBytes": 1000000000,
+        "maxBucketBytes": 7000000000
+      }
     },
     {
       "id": "release-mirror",
@@ -20,8 +39,27 @@
       "writer": "application side",
       "settingPrefix": "PF_R2_",
       "keys": [
-        { "role": "reader", "holder": "operations release pull", "permission": "Object Read only", "limitedTo": "this bucket" }
-      ]
+        {
+          "role": "reader",
+          "holder": "operations release pull",
+          "permission": "Object Read only",
+          "limitedTo": "this bucket"
+        }
+      ],
+      "account": "r2",
+      "lifecycleRules": [
+        {
+          "abortIncompleteUploadsAfterDays": 1
+        },
+        {
+          "prefix": "tmp/",
+          "expireAfterDays": 1
+        }
+      ],
+      "uploadGuard": {
+        "maxFileBytes": 1000000000,
+        "maxBucketBytes": 2000000000
+      }
     },
     {
       "id": "dr",
@@ -31,14 +69,58 @@
       "visibility": "private",
       "writer": "server",
       "fileNames": "seven fixed names, one per weekday",
-      "objectLock": { "enabled": true, "defaultRetentionDays": 7 },
+      "objectLock": {
+        "enabled": true,
+        "defaultRetentionDays": 6
+      },
       "lifecycleRules": [
-        { "fileNamePrefix": "", "daysFromUploadingToHiding": null, "daysFromHidingToDeleting": 1 }
+        {
+          "fileNamePrefix": "",
+          "daysFromUploadingToHiding": null,
+          "daysFromHidingToDeleting": 1
+        }
       ],
       "keys": [
-        { "role": "writer", "holder": "server", "capabilities": ["writeFiles"], "expiryDays": 90 },
-        { "role": "reader", "holder": "kept off the server", "capabilities": ["listFiles", "readFiles"], "expiryDays": 90 }
-      ]
+        {
+          "role": "writer",
+          "holder": "server",
+          "capabilities": [
+            "writeFiles"
+          ],
+          "expiryDays": 90
+        },
+        {
+          "role": "reader",
+          "holder": "kept off the server",
+          "capabilities": [
+            "listFiles",
+            "readFiles"
+          ],
+          "expiryDays": 90
+        }
+      ],
+      "account": "dr",
+      "optional": true,
+      "endpointSetting": "PF_B2_DR_ENDPOINT",
+      "regionSetting": "PF_B2_DR_REGION",
+      "uploadGuard": {
+        "maxFileBytes": 1000000000
+      }
     }
-  ]
+  ],
+  "accounts": {
+    "r2": {
+      "provider": "Cloudflare R2",
+      "ownEmail": true,
+      "hardSpendCap": false,
+      "budgetAlertUsd": 1
+    },
+    "dr": {
+      "provider": "Backblaze B2",
+      "ownEmail": true,
+      "paymentMethod": "none",
+      "freeGb": 10
+    }
+  },
+  "crossBackup": "application and database snapshots only, optional, R2 to B2"
 }

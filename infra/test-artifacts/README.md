@@ -11,10 +11,22 @@ creates accounts, buckets and keys by hand when the owner says so. No Terraform 
 | DAST bundles | Backblaze B2, the `dast` bucket |
 | Database and app backups, release mirror | Cloudflare R2, see [`../backups/README.md`](../backups/README.md) |
 
-**No test or DAST data goes to R2**, and none is copied there from B2.
+**No cross-backups.** Raw E2E and DAST bundles, and test logs, are copied nowhere else: not to R2 and not to the
+disaster recovery account. What lasts is the summaries committed to the test-log repository. If a raw trace has expired
+or B2 is down, run the suite again. That gives new evidence, not the lost trace.
 
 This repository's own workflows upload nothing: `AGENTS.md` keeps traces, logs, reports and bundles on the runner.
 The writers are jobs in the repositories that run the tests.
+
+## Accounts
+
+Each storage domain has its **own account, registered with its own email address**. The addresses are never written here.
+
+| Account | Holds | Payment method |
+|---|---|---|
+| Backblaze B2, test evidence | the `e2e` and `dast` buckets | none: strictly cardless |
+| Cloudflare R2 | application and database backups, release mirror | needed for the R2 subscription |
+| Backblaze B2, disaster recovery | the optional copy of the newest backup | none: strictly cardless |
 
 ## Buckets
 
@@ -53,7 +65,7 @@ short, and put only cleaned reports in `audit/`.
   key with the B2 command line or API and name the capabilities.
 - A writer can still hide a file or upload a new version over it. It cannot permanently delete a version itself.
 - Never use the account's master key.
-- Settings: `PF_B2_ENDPOINT` and `PF_B2_REGION`, then `PF_B2_E2E_BUCKET`, `PF_B2_E2E_KEY_ID` and
+- Settings for this account: `PF_B2_ENDPOINT` and `PF_B2_REGION`, then `PF_B2_E2E_BUCKET`, `PF_B2_E2E_KEY_ID` and
   `PF_B2_E2E_APPLICATION_KEY`, and the same three starting `PF_B2_DAST_`. Readers use their own key pair.
 
 ## B2 caveats
@@ -65,15 +77,17 @@ short, and put only cleaned reports in `audit/`.
 - Temporary credentials and lifecycle setup over S3 are not documented. Set rules in the console or with B2's own API.
 - Not tested: whether the intended upload tool works with a key that can only write.
 
-## Storage allowance
+## Cost guardrail
 
-The first 10 GB is free. Treat it as **shared by every B2 bucket**, including the backup copy, so a flood of traces can
-stop backups. Keep tests within about 5 GB, set a storage cap and alerts, and check usage. What happens at the cap is
-not documented.
+- The account stays **strictly cardless**, so there is no card to charge and use is held to the free 10 GB. It holds
+  test evidence only, so test traffic cannot crowd out backups.
+- Backblaze's documentation does not say what a cardless account does at the limit. **Test that uploads are refused**
+  before relying on it, and set a storage data cap with alerts.
+- A refused upload must fail the job visibly. `audit/` files never expire yet, so they will fill the allowance in time.
 
 ## Setting up (not yet)
 
-1. Create the account in the chosen region.
+1. Create the account with its own email address and no payment method, in the chosen region.
 2. Create the two buckets, private.
 3. Add the lifecycle rules above.
 4. Create the four keys and check their capabilities.

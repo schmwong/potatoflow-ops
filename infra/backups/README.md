@@ -10,11 +10,13 @@ keys by hand when the owner says so. No Terraform or OpenTofu.
 |---|---|---|
 | Database and app backups | Cloudflare R2, its own bucket | the server |
 | Release mirror | Cloudflare R2, its own bucket | the application side |
-| Copy of the newest backup, for disaster recovery | Backblaze B2, the backup bucket | the server |
+| Optional copy of the newest backup, for disaster recovery | Backblaze B2, a separate account | the server |
 
 - The release mirror's `PF_R2_*` settings are **strictly separate**: no backup key uses them, and no key reaches both
   R2 buckets. See [the release pull](../../docs/cross-repo-auth.md).
-- No test or DAST data goes to R2. Test evidence is in [`../test-artifacts/README.md`](../test-artifacts/README.md).
+- R2 and the disaster recovery copy are in separate accounts, both separate from test evidence, each registered with its
+  own email address. See [the accounts table](../test-artifacts/README.md#accounts).
+- No test or DAST data goes to R2 or to the disaster recovery account.
 
 ## Encryption
 
@@ -23,9 +25,11 @@ holds only the public key. The private key is kept off the server and off both p
 restored, so keep a second copy of it somewhere safe. The tool is not chosen; it must run on the target with a shell
 and Node built-ins only.
 
-## The R2 to B2 copy
+## The optional R2 to B2 copy
 
-- Selective: **the newest backup only**, daily. Not the history, not the release mirror, not test data.
+- **Only application and database snapshots** are copied between providers. Not the release mirror, test logs or raw
+  E2E and DAST bundles.
+- The newest snapshot only, daily. Not the history.
 - It runs on the server, never on a GitHub runner, and is the same encrypted file that goes to R2.
 - A failed copy is reported; it never blocks or removes the R2 backup.
 
@@ -37,12 +41,18 @@ Instead, the B2 bucket holds **seven fixed names**, one per weekday.
 - Uploading to a name hides the version before it. The only lifecycle rule deletes a version one day after it is
   hidden. Nothing is hidden by age, so the last seven copies stay if uploads stop.
 - The writer needs no permission to list or delete.
-- **Object Lock** is on, with a default retention of 7 days. Every version is kept at least 7 days from its upload,
-  even if a stolen writer key overwrites it; the oldest ones can then go within a day. Set the lock when the bucket is
-  created; it cannot be turned off later. The writer gets no capability that can change or bypass retention.
+- **Object Lock** is on, with a default retention of **6 days** on a 7-day rotation. Every version is kept at least
+  6 days from its upload, even if a stolen writer key overwrites it; the oldest ones can then go within a day. Set the
+  lock when the bucket is created; it cannot be turned off later. The writer gets no capability that can change or
+  bypass retention.
+
+**Why 6 days and not 7:** next week's upload to the same name can arrive a little less than seven full days later,
+through clock skew or an early or delayed run. The spare day means the old copy is already unlocked. It matters most on
+R2, where a bucket lock refuses an overwrite outright; B2 accepts the upload as a new version.
 
 R2 keeps the same count. Its keys are limited to a bucket only and cannot be write-only, so the server's R2 key can
-also read and delete backups; consider an R2 bucket lock.
+also read and delete backups. Consider an R2 bucket lock, also 6 days; a second upload to the same name within that
+time would then be refused.
 
 ## Keys
 
@@ -53,15 +63,28 @@ also read and delete backups; consider an R2 bucket lock.
 | B2 backup reader | kept off the server, used to restore | list and read files |
 
 Each key is limited to its one bucket. Check a new B2 key's capability list: the console's "Write Only" choice may grant
-more than writing. B2 settings start `PF_B2_DR_`. Names for the R2 backup settings are not decided. Rotation, the
+more than writing. This account's settings, including its own endpoint and region, start `PF_B2_DR_`. Its region is
+also US West or US East. Names for the R2 backup settings are not decided. Rotation, the
 `ListBuckets` caveat and moving to another provider are in
 [the test evidence runbook](../test-artifacts/README.md); they apply here too.
 
-## Storage allowance
+## Cost guardrails
 
-Keep the B2 copy within about 5 GB of the 10 GB free allowance, which test evidence shares. Because of the lock and
-the one-day delay, expect about eight versions to be stored, so **one encrypted backup should stay under about
-600 MB**. Set a storage cap and alerts. R2 has its own allowance.
+**B2 disaster recovery account:** strictly cardless, with its own free 10 GB. Expect about eight versions to be stored,
+so keep one encrypted backup under 1 GB. Set a storage data cap too: the documentation does not say that a cardless
+account refuses uploads at the limit, so test it.
+
+**Cloudflare R2 has no hard spending cap.** It relies on all three of these:
+
+1. A **$1 budget alert**. It only notifies; it does not pause or limit use.
+2. **Aggressive lifecycle expiry** of whatever is safe to lose by age: unfinished uploads, and anything under `tmp/`,
+   after 1 day. Never the seven backup names, which keep their fixed count instead. Prune old releases in the mirror by
+   count.
+3. A **size guard before every upload**, in the script: refuse a file over 1 GB, or one that would take the backup
+   bucket past 7 GB or the release mirror past 2 GB.
+
+These limits are starting values. The B2 writer cannot list, so its guard checks the file size only. A refused upload is
+reported loudly, or off-site backups stop without anyone noticing.
 
 ## Restore
 
@@ -75,4 +98,5 @@ been restored is not proven.
 - Whether the server sends the local file to both providers, as above, or reads it back from R2. Sending it twice needs
   no extra read key.
 - The R2 backup setting names, and whether to lock the R2 backup bucket.
+- Test what a cardless B2 account does at 10 GB, and that the R2 budget alert accepts $1 and arrives.
 - Confirm that B2 default retention and overwriting by a write-only key behave as described. None of this is tested.
