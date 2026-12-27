@@ -1,0 +1,35 @@
+{
+  "status": "design only; nothing reads this file and no bucket exists",
+  "provider": "Backblaze B2",
+  "region": "US West or US East",
+  "endpointSetting": "PF_B2_ENDPOINT",
+  "regionSetting": "PF_B2_REGION",
+  "buckets": [
+    {
+      "id": "e2e",
+      "nameSetting": "PF_B2_E2E_BUCKET",
+      "visibility": "private",
+      "prefixes": ["raw/", "audit/"],
+      "lifecycleRules": [
+        { "fileNamePrefix": "raw/", "daysFromUploadingToHiding": 7, "daysFromHidingToDeleting": 1 }
+      ],
+      "keys": [
+        { "role": "writer", "holder": "E2E job", "capabilities": ["writeFiles"], "expiryDays": 90 },
+        { "role": "reader", "holder": "people reading results", "capabilities": ["listFiles", "readFiles"], "expiryDays": 90 }
+      ]
+    },
+    {
+      "id": "dast",
+      "nameSetting": "PF_B2_DAST_BUCKET",
+      "visibility": "private",
+      "prefixes": ["raw/", "audit/"],
+      "lifecycleRules": [
+        { "fileNamePrefix": "raw/", "daysFromUploadingToHiding": 14, "daysFromHidingToDeleting": 1 }
+      ],
+      "keys": [
+        { "role": "writer", "holder": "DAST job", "capabilities": ["writeFiles"], "expiryDays": 90 },
+        { "role": "reader", "holder": "people reading results", "capabilities": ["listFiles", "readFiles"], "expiryDays": 90 }
+      ]
+    }
+  ]
+}

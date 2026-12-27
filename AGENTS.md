@@ -11,7 +11,9 @@ high availability and no Terraform, OpenTofu, Ansible or OIDC yet (see "Hard sto
 ## Session scope
 
 This is the **operations session**: open this repository on its own as the editor workspace. Your job is
-deployment and uptime scripts for the PotatoFlow server and this repo's CI workflows. The application is a
+deployment and uptime scripts for the PotatoFlow server and this repo's CI workflows. This session also owns evidence
+and off-site backup storage design: plain configuration and runbooks under `infra/`. A person creates accounts,
+buckets and keys by hand. The application is a
 black box that arrives as a built, checksummed release through the contract in `docs/release-contract.md`.
 Nothing you need is outside this folder, so **do not read parent or sibling folders** (the private app
 repo's folder, the Playwright folder, the logs folder). Sessions share no memory; this repo's `journal/` is the handover to the

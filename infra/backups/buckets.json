@@ -1,0 +1,44 @@
+{
+  "status": "design only; nothing reads this file and no bucket exists",
+  "encryption": "on the server, before the first upload; private key held off the server and both providers",
+  "buckets": [
+    {
+      "id": "backups",
+      "provider": "Cloudflare R2",
+      "visibility": "private",
+      "writer": "server",
+      "keep": 7,
+      "expireByAge": false,
+      "keys": [
+        { "role": "writer", "holder": "server", "permission": "Object Read & Write", "limitedTo": "this bucket" }
+      ]
+    },
+    {
+      "id": "release-mirror",
+      "provider": "Cloudflare R2",
+      "visibility": "private",
+      "writer": "application side",
+      "settingPrefix": "PF_R2_",
+      "keys": [
+        { "role": "reader", "holder": "operations release pull", "permission": "Object Read only", "limitedTo": "this bucket" }
+      ]
+    },
+    {
+      "id": "dr",
+      "provider": "Backblaze B2",
+      "region": "US West or US East",
+      "nameSetting": "PF_B2_DR_BUCKET",
+      "visibility": "private",
+      "writer": "server",
+      "fileNames": "seven fixed names, one per weekday",
+      "objectLock": { "enabled": true, "defaultRetentionDays": 7 },
+      "lifecycleRules": [
+        { "fileNamePrefix": "", "daysFromUploadingToHiding": null, "daysFromHidingToDeleting": 1 }
+      ],
+      "keys": [
+        { "role": "writer", "holder": "server", "capabilities": ["writeFiles"], "expiryDays": 90 },
+        { "role": "reader", "holder": "kept off the server", "capabilities": ["listFiles", "readFiles"], "expiryDays": 90 }
+      ]
+    }
+  ]
+}
