@@ -26,7 +26,9 @@ repository's contents. The App's private key is therefore handled as **source ac
 - Third-party actions that see a credential are pinned by full-length commit hash.
 - Workflows run only on `workflow_dispatch` or a tag push, as `../AGENTS.md` requires. The application repository is
   never checked out.
-- **No token or R2 credential reaches the server.** The job copies the three verified files there.
+- **For a release pull, no token or release mirror credential reaches the server.** The job copies the three verified
+  files there. Backups are different: the server needs write keys of its own, never `PF_R2_*`. See
+  [the backup design](../infra/backups/README.md).
 - The private key does not expire by itself. Replace it on a schedule, and at once if it may have been exposed.
 
 `../AGENTS.md` still describes fine-grained personal access tokens. It changes when this is implemented.
