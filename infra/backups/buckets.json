@@ -119,7 +119,8 @@
       "provider": "Backblaze B2",
       "ownEmail": true,
       "paymentMethod": "none",
-      "freeGb": 10
+      "freeGb": 10,
+      "freeGbVerified": false
     }
   },
   "crossBackup": "application and database snapshots only, optional, R2 to B2"

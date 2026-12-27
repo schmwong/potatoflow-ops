@@ -4,6 +4,8 @@
 [`buckets.json`](buckets.json). Today `deploy/` keeps backups on the server only. A person creates accounts, buckets and
 keys by hand when the owner says so. No Terraform or OpenTofu.
 
+This folder is the source for these runbooks. Status notes kept elsewhere should link here and summarise, not copy them.
+
 ## Where things go
 
 | Data | Where | Who writes |
@@ -70,9 +72,11 @@ also US West or US East. Names for the R2 backup settings are not decided. Rotat
 
 ## Cost guardrails
 
-**B2 disaster recovery account:** strictly cardless, with its own free 10 GB. Expect about eight versions to be stored,
-so keep one encrypted backup under 1 GB. Set a storage data cap too: the documentation does not say that a cardless
-account refuses uploads at the limit, so test it.
+**B2 disaster recovery account:** strictly cardless. The plan counts on its own free 10 GB, which is not verified.
+Expect about eight versions to be stored, so keep one encrypted backup under 1 GB. Set a storage data cap too: the
+documentation does not say that a cardless account refuses uploads at the limit, so test it. Before creating the
+account, read the [policy and compliance notes](../test-artifacts/README.md#policy--compliance-notes): one open question
+there covers this copy.
 
 **Cloudflare R2 has no hard spending cap.** It relies on all three of these:
 
@@ -97,5 +101,6 @@ been restored is not proven.
 - Whether the server sends the local file to both providers, as above, or reads it back from R2. Sending it twice needs
   no extra read key.
 - The R2 backup setting names, and whether to lock the R2 backup bucket.
+- A written answer from Backblaze on whether this use of B2 is allowed under its Acceptable Use Policy.
 - Test what a cardless B2 account does at 10 GB, and that the R2 budget alert accepts $1 and arrives.
 - Confirm that B2 default retention and overwriting by a write-only key behave as described. None of this is tested.
