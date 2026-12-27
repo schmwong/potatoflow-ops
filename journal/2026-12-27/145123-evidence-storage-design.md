@@ -26,7 +26,7 @@ no account, bucket or key was created.
   copied to B2. No test data goes to R2.
 - B2 region: US West or US East. No Asian region is offered, and slower downloads are accepted.
 - Backups are encrypted on the server before the first upload.
-- Backups are not expired by age: seven fixed names on B2, with a 7-day object lock.
+- Backups are not expired by age: seven fixed names on B2, with a 6-day object lock.
 - No Terraform or OpenTofu. No ADR here: the evidence storage ADR is still being finalised by the owner.
 
 ## Verification
@@ -55,3 +55,17 @@ resource.
 
 1. Review the branch `docs/evidence-storage`.
 2. When the owner says so, create the accounts, buckets and keys by hand and check each key's capabilities.
+
+## Update: separate accounts and cost guardrails
+
+The owner finalised the separation before the pull request was opened. This adds to the decisions above.
+
+- Three accounts, each with its own email address: B2 for test evidence, Cloudflare R2, and B2 for disaster recovery.
+  Each B2 account is cardless and has its own free allowance, replacing the earlier shared 10 GB budget.
+- Only application and database snapshots are copied between providers, and that copy is optional. Test evidence relies
+  on summaries in the test-log repository and on running suites again.
+- R2 has no hard spending cap: a $1 budget alert, short expiry of disposable objects and a size guard before upload.
+- The object lock is 6 days on the 7-day rotation, to leave room for clock skew.
+
+Not confirmed from documentation: that a cardless B2 account refuses uploads at 10 GB. Checks for this update are in
+`logs/2026-12-27-evidence-storage-run2.log`.
