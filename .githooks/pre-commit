@@ -26,8 +26,10 @@ esac
 
 # Public repositories carry scripts/check-public.sh (synced from the workspace). Refuse the commit if it
 # finds source, secrets, addresses or forbidden workflow patterns. Private repos do not have the script.
+# --staged scans only what this commit stages (the script scans every file itself when it or a hook is staged;
+# an older copy of the script ignores the flag and scans every file). The full scan is `sh scripts/check-public.sh`.
 if [ -f scripts/check-public.sh ]; then
-  sh scripts/check-public.sh >&2 || {
+  sh scripts/check-public.sh --staged >&2 || {
     echo "# BLOCKED: public-repo scan failed. Fix the findings above. Do NOT use --no-verify." >&2
     exit 1
   }
